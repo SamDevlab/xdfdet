@@ -31,7 +31,17 @@ def predictor_path():
     if not path.exists():
         cache.mkdir(parents=True, exist_ok=True)
         with urllib.request.urlopen(PREDICTOR_URL) as r:
-            path.write_bytes(bz2.decompress(r.read()))
+            data = r.read()
+        try:
+            model = bz2.decompress(data)
+            if not model:
+                raise ValueError("empty landmark model")
+        except (OSError, ValueError) as err:
+            raise ValueError(
+                f"invalid BZip2 landmark model from {PREDICTOR_URL}; "
+                "retry later or place the decompressed predictor in XDFDET_CACHE"
+            ) from err
+        path.write_bytes(model)
     return path
 
 
